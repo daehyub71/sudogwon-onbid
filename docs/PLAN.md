@@ -1,6 +1,6 @@
 # 수도권 공매 물건 피드 — 개발 계획서 (PLAN)
 
-**버전**: 0.5 (M2 세부 — 2026-12-03) · **작성일**: 2026-11-29 · **기준 SPEC**: v1.3
+**버전**: 0.6 (M5 세부 — 2026-12-03) · **작성일**: 2026-11-29 · **기준 SPEC**: v1.5
 
 ---
 
@@ -56,7 +56,33 @@
 | **M2 좌표** | `coords` · `addr_index` · `geocode` | AC2, AC3(표본 30건 눈 대조) |
 | **M3 피드** | `diff` · `check` · `publish` · `watch` · `mailer` · `run` · `verify.sh` | AC5, AC6, AC9, 같은 입력 두 번에 같은 파일 |
 | **M4 예약·공개** | 깃허브 저장소(공개) · `data` 브랜치 · launchd · README 2종 · 배포 전 보안 점검 | AC4, AC7, 이틀 연속 예약 실행 성공 |
-| **M5 공매 사이트** | 별도 Cloudflare Pages 사이트(SPEC D10, 12-03 Vercel 에서 바꿈) — 화면 요구사항을 SPEC에 추가 → 시안 합의 → 구현. 웹 코드 위치(`web/` 또는 새 저장소)는 시작할 때 정한다 | AC8 |
+| **M5 공매 사이트** | 새 저장소 `sudogwon-onbid-web`(SPEC D14) · Next.js 16 정적 + react-leaflet(D15) · Cloudflare Pages 깃허브 연동 + 배포 훅(D16) — 세부는 §3.1 | AC8, DESIGN 화면 일치, 360px 가로 스크롤 없음 |
+
+### 3.1 M5 세부 (v0.6, 2026-12-03)
+
+```
+data 브랜치 items.json · meta.json ─┐
+seoul-rail-progress /data/ (역 · 노선) ┤→ scripts/prepare.ts (빌드 전) → public/data/{items,lines,meta}.json
+                                    ┘        └ 필요한 열만 · 가까운 새 노선 역 · 거리(m) 미리 계산
+next build (output: export) → out/ → Cloudflare Pages
+```
+
+| 모듈 | 내용 | 테스트 |
+|---|---|---|
+| `lib/prepare` | 피드 · 철도 자료 → 화면용 자료. 하버사인 거리, 역은 `new`(공사 · 계획 · 구상) 만, 같은 건물 묶기 키 | 손으로 만든 작은 입력(실데이터 줄 아님) |
+| `lib/filter` | 걸러 보기 · 정렬 · 쿼리 문자열 ↔ 상태 | 순수 함수, 먼저 쓴다 |
+| `lib/format` | 억 · 만원, 최저가율, 날짜 | 순수 함수 |
+| `components/*` | 머리줄 · 걸러 보기 줄 · 지도(react-leaflet + supercluster) · 카드 목록 · 물건 상자 · 휴대폰 탭 | 핵심 동작만(Testing Library) |
+
+- 검증은 웹 저장소의 `scripts/verify.sh` — lint → tsc → vitest → build → 결과물 검사(파일 크기, 출처 · 면책 문구, 평가 표현 금지어).
+- 빌드가 피드를 못 받으면 빌드를 실패시킨다(빈 사이트를 내지 않는다) — Cloudflare 는 직전 배포를 그대로 둔다.
+- 배포 훅은 수집 저장소 `.env` 의 `CF_DEPLOY_HOOK`. `daily_update.sh` 는 data 푸시가 성공했을 때만 부르고, 실패해도 종료 코드를 바꾸지 않는다.
+
+| 에이전트 | 맡는 일 |
+|---|---|
+| 주 세션(Fable) | 화면용 자료 계약(`types.ts`) · 테스트 사례 · 브리프 · 화면 대조 |
+| Haiku | 뼈대 · `prepare` · `filter` · `format`(테스트 먼저) → 화면 컴포넌트(데스크톱 · 휴대폰 병렬 2) |
+| Opus | 끝에 1회 — verify 출력 · 화면 캡처와 시안 대조 · 배포 전 보안 |
 
 각 마일스톤이 끝나면 사용자 확인을 받고 다음으로 간다. 단 M1은 주소 DB 승인을 기다리는 동안 M0과 겹쳐 진행한다(사용자 11-29) — M0은 승인 뒤에 닫는다.
 
@@ -102,3 +128,4 @@
 | M0  | 온비드 인증키를 새 프로젝트 `.env`에 쓰는 것 승인(기존 `onbid-mcp/.env`의 키를 읽기만) |
 | M3 | 알림 메일 받을 주소와 보내는 계정(앱 비밀번호) 정하기 |
 | M4  | 깃허브 저장소 만들기 · 첫 푸시 승인                                        |
+| M5 | 웹 저장소 만들기 · 첫 푸시 승인, Cloudflare 로그인 · 저장소 연결 · 배포 훅 만들기(로그인 화면은 사용자가) |
