@@ -1,0 +1,17 @@
+venv
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+# 원본 응답·주소 DB·색인은 커밋하지 않는다
+data/
+addr/
+*.sqlite
+*.db
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.daily.lock
+.verify/
+logs/

@@ -1,0 +1,22 @@
+[project]
+name = "sudogwon-onbid"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = ["venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+exclude = ["venv"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["live: 실제 외부 호출 (평소에는 돌리지 않는다)"]
+addopts = "-m 'not live'"
