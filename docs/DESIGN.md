@@ -67,7 +67,7 @@
 | 물건 점 | `building` 속이 찬 파란 원(흰 테두리), `approx` 속이 빈 파란 원 + 「개략 위치」 글자, 묶음은 건수가 든 원 |
 | 모서리 | 카드 10px, 칩 · 단추 18px(알약), 휴대폰 상자 위 16px |
 | 손가락 크기 | 누르는 것 최소 44px(칩 36px은 줄 간격으로 보완) |
-| 바탕 지도 | CARTO 밝은 지도(Positron, OSM 자료) — 출처 「© OpenStreetMap contributors © CARTO」 |
+| 바탕 지도 | CARTO 밝은 지도(Positron, OSM 자료, 키 필요) — 출처 「© OpenStreetMap contributors, © CARTO」. 키가 없는 빌드는 OSM 표준 타일 회색조(`grayscale(1) brightness(1.06) contrast(0.9)`) |
 | 금액 표기 | 「9억 6,000만원」처럼 억 · 만원, 최저가율은 소수 한 자리 % |
 
 ## 5. 상호작용
