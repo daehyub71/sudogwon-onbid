@@ -384,6 +384,7 @@ def normalize_item(raw: Mapping[str, Any]) -> Item:
         bid_start=parse_bid_dt(raw.get("cltrBidBgngDt")),
         bid_end=parse_bid_dt(raw.get("cltrBidEndDt")),
         private_ok=_text(raw, "pvctTrgtYn") == "Y",
+        batch=_text(raw, "batcBidYn") == "Y",
         url=build_url(raw),
         lot=parse_lot(raw),
         road=parse_road(raw_name),

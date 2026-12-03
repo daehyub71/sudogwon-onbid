@@ -40,6 +40,7 @@ def make_item(**overrides: object) -> Item:
         "bid_start": "2026-12-14T10:00:00+09:00",
         "bid_end": None,
         "private_ok": False,
+        "batch": False,
         "url": None,
         "lot": None,
         "road": None,
@@ -50,6 +51,22 @@ def make_item(**overrides: object) -> Item:
 
 BUILDING = Geo(37.39123456, 126.73456789, "building")
 NO_GEO = Geo(None, None, "none")
+
+
+def test_publish_to_feed_row_batch_true_adds_bat() -> None:
+    """일괄입찰이면 bat 을 true 로 싣고, pv 바로 뒤에 놓는다."""
+    row = to_feed_row(make_item(batch=True), BUILDING, "2026-12-03")
+
+    assert row["bat"] is True
+    keys = list(row.keys())
+    assert keys[keys.index("pv") + 1] == "bat"
+
+
+def test_publish_to_feed_row_batch_false_omits_bat() -> None:
+    """일괄입찰이 아니면 bat 을 싣지 않는다(크기를 아낀다)."""
+    row = to_feed_row(make_item(batch=False), BUILDING, "2026-12-03")
+
+    assert "bat" not in row
 
 
 def test_publish_to_feed_row_drops_none_columns() -> None:
@@ -189,7 +206,7 @@ def test_publish_build_meta_counts_and_sources() -> None:
     ]
     meta = build_meta(rows, "2026-11-29T09:00:00+09:00", "2026-10")
 
-    assert meta["schema_version"] == 1
+    assert meta["schema_version"] == 2
     assert meta["generated_at"] == "2026-11-29T09:00:00+09:00"
     assert meta["count"] == 3
     assert meta["counts"]["sd"] == {"경기도": 1, "서울특별시": 2}

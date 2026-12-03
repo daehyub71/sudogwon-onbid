@@ -61,6 +61,7 @@ class Item:
         url: 온비드 원문 링크. 식별자 4개가 모두 있을 때만.
         lot: 지번 단서.
         road: 도로명 단서.
+        batch: 일괄입찰 여부(batcBidYn). 금액은 묶인 물건 합계다.
     """
 
     item_id: str
@@ -82,6 +83,7 @@ class Item:
     url: str | None
     lot: LotRef | None
     road: RoadRef | None
+    batch: bool = False
 
 
 @dataclass(frozen=True)
@@ -96,13 +98,13 @@ class Geo:
 # 피드 한 줄(dict)의 열 순서 — SPEC §6. 값이 없는 열은 뺀다.
 FEED_KEYS: tuple[str, ...] = (
     "id", "nm", "sd", "sgg", "emd", "lat", "lng", "geo", "use", "prpt",
-    "apr", "min", "mint", "rate", "fail", "stat", "bs", "be", "pv", "url", "seen",
+    "apr", "min", "mint", "rate", "fail", "stat", "bs", "be", "pv", "bat", "url", "seen",
 )
 # 어떤 물건에도 반드시 있는 열
 FEED_REQUIRED: tuple[str, ...] = ("id", "nm", "sd", "sgg", "geo", "fail", "stat", "pv", "seen")
 # 값이 바뀌면 변경 기록에 남기는 열 (SPEC F2.4)
 WATCHED_KEYS: tuple[str, ...] = ("min", "fail", "stat", "bs", "be")
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 FEED_LIMIT_BYTES = 15 * 1024 * 1024  # SPEC N2
 # 수도권 좌표 범위 (SPEC F4.4) — 서쪽 끝은 인천 옹진군 백령도(경도 약 124.6)
 LAT_RANGE: tuple[float, float] = (36.8, 38.4)

@@ -62,6 +62,13 @@ def test_check_feed_unknown_column() -> None:
     assert any("extra_col" in p for p in problems)
 
 
+def test_check_feed_bat_true_passes_and_string_fails() -> None:
+    """bat 은 true 만 허용한다. 문자열 "Y" 는 형 문제다."""
+    assert check_feed([_row(1, bat=True)], prev_count=None) == []
+    problems = check_feed([_row(1, bat="Y")], prev_count=None)
+    assert any("bat" in p for p in problems)
+
+
 def test_check_feed_bad_type_fail_negative() -> None:
     """fail 이 음수면 형 문제다."""
     problems = check_feed([_row(1, fail=-1)], prev_count=None)

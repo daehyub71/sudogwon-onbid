@@ -174,6 +174,21 @@ def test_normalize_item_basic(fx: Fx) -> None:
     )
 
 
+def test_normalize_item_batch_flag(fx: Fx) -> None:
+    """batcBidYn 이 Y 면 일괄입찰, N·없음이면 일괄입찰이 아니다."""
+    yes = copy.deepcopy(fx["basic"])
+    yes["batcBidYn"] = "Y"
+    assert nz.normalize_item(yes).batch is True
+
+    no = copy.deepcopy(fx["basic"])
+    no["batcBidYn"] = "N"
+    assert nz.normalize_item(no).batch is False
+
+    missing = copy.deepcopy(fx["basic"])
+    missing.pop("batcBidYn", None)
+    assert nz.normalize_item(missing).batch is False
+
+
 def test_normalize_item_cases(fx: Fx) -> None:
     private = nz.normalize_item(fx["min_private"])
     assert (private.min_bid, private.min_bid_text, private.rate) == (None, "비공개", None)

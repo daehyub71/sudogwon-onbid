@@ -59,6 +59,7 @@ def to_feed_row(item: Item, geo: Geo, seen: str) -> dict[str, Any]:
         "bs": item.bid_start,
         "be": item.bid_end,
         "pv": item.private_ok,
+        "bat": True if item.batch else None,
         "url": item.url,
         "seen": seen,
     }

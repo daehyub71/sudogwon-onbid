@@ -73,6 +73,7 @@ _TYPE_CHECKS: dict[str, Callable[[object], bool]] = {
     "seen": _is_date,
     "fail": lambda v: _is_int(v) and v >= 0,  # type: ignore[operator]
     "pv": lambda v: isinstance(v, bool),
+    "bat": lambda v: v is True,
     "apr": lambda v: _is_int(v) and v > 0,  # type: ignore[operator]
     "min": lambda v: _is_int(v) and v > 0,  # type: ignore[operator]
     "rate": lambda v: _is_number(v) and v > 0,  # type: ignore[operator]
