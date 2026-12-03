@@ -8,8 +8,10 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import threading
 import time
 from datetime import date
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
@@ -119,7 +121,7 @@ def repo(tmp_path: Path) -> tuple[Path, Path]:
     work.mkdir()
     git(bare, "init", "--bare", "-q", "-b", "main")
     git(work, "init", "-q", "-b", "main")
-    (work / ".gitignore").write_text("data/\nlogs/\n.daily.lock\n", encoding="utf-8")
+    (work / ".gitignore").write_text("data/\nlogs/\n.daily.lock\n.env\n", encoding="utf-8")
     (work / "README.md").write_text("시험 저장소\n", encoding="utf-8")
     (work / "scripts").mkdir()
     shutil.copy(SCRIPT, work / "scripts" / "daily_update.sh")
@@ -299,3 +301,61 @@ def test_install_writes_plist_without_placeholder(tmp_path: Path) -> None:
     lint = subprocess.run(["plutil", "-lint", str(target)], capture_output=True, text=True)
     assert lint.returncode == 0, lint.stdout + lint.stderr
     assert (work / "logs").is_dir()
+
+
+class _HookHandler(BaseHTTPRequestHandler):
+    """POST 를 세는 가짜 배포 훅."""
+
+    calls: list[str] = []
+
+    def do_POST(self) -> None:  # noqa: N802
+        _HookHandler.calls.append(self.path)
+        self.send_response(200)
+        self.end_headers()
+
+    def log_message(self, *args: object) -> None:
+        return
+
+
+def _serve_hook() -> HTTPServer:
+    _HookHandler.calls = []
+    server = HTTPServer(("127.0.0.1", 0), _HookHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def test_deploy_hook_called_only_when_data_changes(repo: tuple[Path, Path], tmp_path: Path) -> None:
+    """새 data 커밋을 푸시했을 때만 훅을 부르고, 훅 주소는 기록에 남기지 않는다."""
+    work, _ = repo
+    server = _serve_hook()
+    try:
+        url = f"http://127.0.0.1:{server.server_port}/secret-hook-token"
+        (work / ".env").write_text(f"CF_DEPLOY_HOOK={url}\n", encoding="utf-8")
+        first = run_script(work, tmp_path)
+        assert first.returncode == 0, first.stdout + first.stderr
+        assert _HookHandler.calls == ["/secret-hook-token"]
+        assert "배포 훅 호출 완료" in first.stdout
+        same = run_script(work, tmp_path, FAKE_TAG="run2")
+        assert same.returncode == 0
+        assert len(_HookHandler.calls) == 1
+        logs = "".join(p.read_text(encoding="utf-8") for p in (work / "logs").glob("*"))
+        assert "secret-hook-token" not in first.stdout + first.stderr + same.stdout + logs
+    finally:
+        server.shutdown()
+
+
+def test_deploy_hook_failure_keeps_success(repo: tuple[Path, Path], tmp_path: Path) -> None:
+    """훅이 실패해도 수집은 성공(0)으로 끝난다."""
+    work, _ = repo
+    (work / ".env").write_text("CF_DEPLOY_HOOK=http://127.0.0.1:9/nope\n", encoding="utf-8")
+    result = run_script(work, tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "배포 훅 호출 실패" in result.stdout
+
+
+def test_no_deploy_hook_is_skipped(repo: tuple[Path, Path], tmp_path: Path) -> None:
+    """훅 주소가 없으면 건너뛴다."""
+    work, _ = repo
+    result = run_script(work, tmp_path)
+    assert result.returncode == 0
+    assert "배포 훅 없음" in result.stdout

@@ -141,6 +141,7 @@ NEW_TREE="$(
   git update-index --add --cacheinfo "100644,$(git hash-object -w "$META"),meta.json"
   git write-tree
 )"
+DATA_CHANGED=0
 OLD_TREE="$(git rev-parse -q --verify 'refs/heads/data^{tree}' 2>/dev/null || true)"
 if [ "$NEW_TREE" = "$OLD_TREE" ]; then
   log "data 변화 없음 — 직전 data 커밋을 그대로 둔다"
@@ -148,6 +149,7 @@ else
   DATA_COMMIT="$(git commit-tree "$NEW_TREE" -m "data: feed snapshot $TODAY")"
   git update-ref refs/heads/data "$DATA_COMMIT"
   log "data 커밋 생성"
+  DATA_CHANGED=1
 fi
 
 # 푸시: main 은 그대로 밀고, data 는 커밋 1개로 덮어쓴다
@@ -161,6 +163,21 @@ if [ "$HAS_ORIGIN" -eq 1 ]; then
     exit 1
   fi
   log "푸시 완료 (main · data)"
+  # 공매 사이트 다시 빌드 (SPEC D16) — 새 피드가 올라갔을 때만. 훅 주소는 .env 에만 두고 기록에 남기지 않는다.
+  # 훅이 실패해도 수집은 성공으로 끝낸다(사이트는 직전 배포 그대로).
+  if [ "$DATA_CHANGED" -eq 1 ]; then
+    HOOK=""
+    if [ -f .env ]; then
+      HOOK="$(grep -E '^CF_DEPLOY_HOOK=' .env | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')"
+    fi
+    if [ -z "$HOOK" ]; then
+      log "배포 훅 없음 — 사이트 다시 빌드 건너뜀"
+    elif curl -fsS -X POST -o /dev/null --max-time 30 "$HOOK" 2>/dev/null; then
+      log "배포 훅 호출 완료"
+    else
+      log "배포 훅 호출 실패 — 사이트는 직전 배포 그대로"
+    fi
+  fi
 else
   log "원격 없음 — 푸시 건너뜀"
 fi
